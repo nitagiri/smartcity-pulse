@@ -22,3 +22,7 @@ project-screenshots/
 # Editor files
 .vscode/
 .idea/
+
+# Local backups
+dashboard/app_backup.py
+docker-compose.yml.backup

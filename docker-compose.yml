@@ -43,15 +43,15 @@ services:
       retries: 3
       start_period: 20s
     ports:
-      - "127.0.0.1:8501:8501"
+      - "127.0.0.1:8502:8501"
     environment:
-      SENSOR_API_KEY: ${SENSOR_API_KEY:?Set SENSOR_API_KEY in .env}
-      API_URL: https://10.10.2.2:8000/readings?limit=10000
-      API_CERT_FILE: /certs/server.crt
-    volumes:
-      - ./security/certs:/certs:ro
+      MONGO_ROOT_USERNAME: ${MONGO_ROOT_USERNAME}
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+      MONGO_HOST: mongodb
+      MONGO_DATABASE: smartcity_pulse
+      MONGO_COLLECTION: epa_air_quality
     networks:
-      - api_network
+      - database_network
 
 
   router:
