@@ -1,52 +1,86 @@
-
-import os
+import argparse
 import subprocess
 from pathlib import Path
 
-import pandas as pd
+parser = argparse.ArgumentParser(
+    description="Import cleaned EPA monitoring data into MongoDB."
+)
 
-CSV_FILE = Path("data/epa/cleaned_epa_2026.csv")
-DATABASE = "smartcity_pulse"
-COLLECTION = "epa_air_quality"
+parser.add_argument("--year", type=int, required=True)
+args = parser.parse_args()
 
-if not CSV_FILE.exists():
-    raise SystemExit(f"Missing dataset: {CSV_FILE}")
+csv_file = Path(
+    f"data/epa/cleaned_epa_{args.year}.csv"
+)
 
-df = pd.read_csv(CSV_FILE, low_memory=False)
+if not csv_file.exists():
+    raise SystemExit(f"Missing dataset: {csv_file}")
 
-# Convert missing values into MongoDB-compatible nulls.
-df = df.astype(object).where(pd.notna(df), None)
-
-records = df.to_dict(orient="records")
-
-# Use the MongoDB container directly, avoiding exposed ports.
 container_id = subprocess.check_output(
     ["docker", "compose", "ps", "-q", "mongodb"],
     text=True
 ).strip()
 
 if not container_id:
-    raise SystemExit("SmartCity Pulse MongoDB is not running.")
+    raise SystemExit("MongoDB is not running.")
 
-# Copy the CSV into the MongoDB container.
+check_script = f'''
+const target = db.getSiblingDB("smartcity_pulse");
+print(target.epa_air_quality.countDocuments({{
+    year: {{ $in: [{args.year}, "{args.year}"] }}
+}}));
+'''
+
+count = subprocess.check_output(
+    [
+        "docker", "compose", "exec", "-T",
+        "mongodb", "sh", "-c",
+        'mongosh --quiet '
+        '-u "$MONGO_INITDB_ROOT_USERNAME" '
+        '-p "$MONGO_INITDB_ROOT_PASSWORD" '
+        '--authenticationDatabase admin '
+        '--eval "$1"',
+        "sh", check_script
+    ],
+    text=True
+).strip()
+
+if int(count) > 0:
+    print(f"Year {args.year} already contains {count} records.")
+    print("Import skipped to prevent duplicate records.")
+    raise SystemExit(0)
+
 subprocess.run(
-    ["docker", "cp", str(CSV_FILE), f"{container_id}:/tmp/epa.csv"],
+    [
+        "docker", "cp", str(csv_file),
+        f"{container_id}:/tmp/epa_import.csv"
+    ],
     check=True
 )
 
-# Import the CSV using mongoimport.
-# The MongoDB image may not include mongoimport, so we check first.
-result = subprocess.run(
-    ["docker", "exec", container_id, "sh", "-c", "command -v mongoimport"],
-    capture_output=True,
-    text=True
-)
-
-if result.returncode != 0:
-    raise SystemExit(
-        "mongoimport is not installed in the MongoDB container. "
-        "We'll use a Python-based import instead."
+try:
+    subprocess.run(
+        [
+            "docker", "compose", "exec", "-T",
+            "mongodb", "sh", "-c",
+            'mongoimport '
+            '--username "$MONGO_INITDB_ROOT_USERNAME" '
+            '--password "$MONGO_INITDB_ROOT_PASSWORD" '
+            '--authenticationDatabase admin '
+            '--db smartcity_pulse '
+            '--collection epa_air_quality '
+            '--type csv --headerline --stopOnError '
+            '--file /tmp/epa_import.csv'
+        ],
+        check=True
+    )
+finally:
+    subprocess.run(
+        [
+            "docker", "compose", "exec", "-T",
+            "mongodb", "rm", "-f", "/tmp/epa_import.csv"
+        ],
+        check=True
     )
 
-print(f"Prepared {len(records):,} records.")
-print("MongoDB container:", container_id)
+print(f"EPA {args.year} import completed.")

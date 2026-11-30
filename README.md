@@ -1,72 +1,256 @@
-# Smart City IoT Monitoring System
+# SmartCity Pulse
 
-This project monitors sensor data using Docker, FastAPI, MongoDB, Apache Spark, and Streamlit.
+An interactive environmental data analytics platform built
+with Python, FastAPI, Streamlit, MongoDB, and Docker.
 
-## Features
+SmartCity Pulse enables users to explore real-world air
+quality monitoring data from the United States Environmental
+Protection Agency (EPA).
 
-- Sensor data collection
-- MongoDB database
-- FastAPI backend
-- Apache Spark data analysis
-- Streamlit dashboard
-- Docker networking
-- HTTPS and API key security
-- Container health monitoring
+## Project Highlights
 
-## Requirements
+- 93,603 EPA air quality monitoring records
+- Two reporting years: 2025 and 2026
+- Interactive geospatial visualization
+- Dynamic geographic and pollutant filtering
+- Historical matched-site comparisons
+- Paginated REST API
+- Indexed MongoDB queries
+- Role-based database access
+- Containerized three-tier architecture
+- CSV data export
 
-- Docker Desktop or Docker Engine
-- Docker Compose
+## Technology Stack
+
+| Component | Technology |
+|---|---|
+| Programming | Python |
+| Frontend | Streamlit |
+| Backend | FastAPI |
+| Database | MongoDB |
+| Visualization | Plotly |
+| Data Processing | Pandas |
+| Containerization | Docker Compose |
+| Version Control | Git and GitHub |
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[User Browser] --> B[Streamlit Dashboard]
+    B --> C[FastAPI REST API]
+    C --> D[(MongoDB)]
+    E[EPA AirData] --> F[Data Preprocessing]
+    F --> G[Data Import]
+    G --> D
+```
+
+## Dataset
+
+Source: [EPA AirData](https://aqs.epa.gov/aqsweb/airdata/download_files.html)
+
+The application uses annual concentration data
+reported by air quality monitoring stations.
+
+| Reporting Year | Records |
+|---|---:|
+| 2025 | 65,709 |
+| 2026 | 27,894 |
+| Total | 93,603 |
+
+The 2026 dataset may be incomplete. Annual concentration
+summaries do not represent real-time air quality or AQI.
+
+## Application Features
+
+### Interactive Dashboard
+
+- Geographic monitoring station map
+- State and city selection
+- Pollutant selection
+- Sampling duration and reporting standard filters
+- Concentration distribution analysis
+- Data completeness filtering
+- Historical comparisons
+- Downloadable CSV results
+
+### REST API
+
+| Endpoint | Description |
+|---|---|
+| /health | Application and database health |
+| /api/summary | Dataset summary |
+| /api/years | Available reporting years |
+| /api/states | Available states |
+| /api/pollutants | Available pollutants |
+| /api/readings | Filtered and paginated records |
+| /api/options/{field} | Dynamic filter options |
+| /api/dashboard/readings | Dashboard-specific queries |
+| /docs | Interactive API documentation |
+
+### Security
+
+- MongoDB authentication
+- Restricted read-only API database account
+- Database credentials isolated from the frontend
+- Environment-based credential management
+- Private database networking
+- Localhost-bound application ports
+
+## Performance Benchmark
+
+Local benchmark using 93,603 database records.
+
+Query: 2025 Minnesota PM2.5 monitoring records,
+returning 100 records from 371 matching records.
+
+| Metric | Result |
+|---|---:|
+| Timed requests | 10 |
+| Mean response time | 38.61 ms |
+| Median response time | 38.72 ms |
+| Minimum response time | 34.44 ms |
+| Maximum response time | 43.71 ms |
+
+Measurements include local HTTP communication,
+database queries, JSON serialization, and client parsing.
+
+These results represent local testing, not production
+cloud performance or concurrent-user load testing.
+
+## Resource Usage
+
+Measured during local operation.
+
+| Service | Memory Usage |
+|---|---:|
+| MongoDB | 454.80 MiB |
+| Streamlit | 66.84 MiB |
+| FastAPI | 42.98 MiB |
+| Total | 564.62 MiB |
+
+## Installation
+
+### Prerequisites
+
+- Docker and Docker Compose
+- Python 3.11 or newer
 - Git
-- OpenSSL
-- Python 3
 
-## How to Run
+### Clone the Repository
 
-1. Clone the repository:
+```bash
+git clone https://github.com/nitagiri/smartcity-pulse.git
+cd smartcity-pulse
+```
 
-    git clone https://github.com/nitagiri/smart-city-iot.git
-    cd smart-city-iot
+### Configure Environment
 
-2. Create your environment file:
+```bash
+cp .env.example .env
+```
 
-    cp .env.example .env
+Replace the placeholder passwords in .env with
+strong, unique passwords.
 
-Edit .env and replace the example password and API key with your own values.
+### Install Data Processing Dependencies
 
-3. Generate development certificates:
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r ingestion/requirements.txt
+```
 
-    ./security/generate-certs.sh
+### Download Dataset
 
-4. Start the containers:
+Download the annual concentration by monitor CSV
+files for 2025 and 2026 from EPA AirData.
 
-    docker compose up -d --build
+Extract and place them in data/epa/ as:
 
-5. Open the applications:
+- annual_conc_by_monitor_2025.csv
+- annual_conc_by_monitor_2026.csv
 
-- Streamlit: http://localhost:8501
-- Spark: http://localhost:8080
-- API health: https://localhost:8000/health
+### Prepare Dataset
 
-## Important
+```bash
+python ingestion/prepare_epa.py --year 2025
+python ingestion/prepare_epa.py --year 2026
+```
 
-Do not upload your .env file or private keys to GitHub.
+### Initialize MongoDB
 
-The HTTPS certificate is self-signed.
+```bash
+docker compose up -d mongodb
+```
 
-This project uses custom Docker networking. Additional routing setup may be required after starting the containers.
+Wait until MongoDB is healthy before continuing.
 
-The setup should be tested on a fresh computer before being considered fully reproducible.
+```bash
+python ingestion/init_db.py
+python ingestion/import_epa.py --year 2025
+python ingestion/import_epa.py --year 2026
+```
 
-## Project Folders
+The import script skips years that already contain records.
+If an import is interrupted, inspect the database before
+attempting another import.
 
-- api - FastAPI backend
-- dashboard - Streamlit dashboard
-- sensor - Sensor scripts
-- spark - Spark analysis
-- network - Docker network configuration
-- security - Certificate generation
+### Start Application
+
+```bash
+docker compose up -d --build
+```
+
+### Access Application
+
+- Dashboard: http://localhost:8502
+- REST API: http://localhost:8001
+- Swagger documentation: http://localhost:8001/docs
+
+### Stop Application
+
+```bash
+docker compose down
+```
+
+The database volume is preserved.
+
+## Project Structure
+
+```text
+smartcity-pulse/
+├── dashboard/
+├── pulse_api/
+├── ingestion/
+│   ├── prepare_epa.py
+│   ├── import_epa.py
+│   ├── init_db.py
+│   └── requirements.txt
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+## Future Improvements
+
+- Real-time environmental monitoring
+- Automated data ingestion
+- Environmental threshold notifications
+- Concurrent-user performance testing
+- Public cloud deployment
+- Expanded historical dataset
 
 ## Author
 
 Nita Giri
+
+Computer Science | Software Engineering | Cybersecurity
+
+GitHub: https://github.com/nitagiri
+
+## Acknowledgments
+
+United States Environmental Protection Agency (EPA)
+for providing publicly accessible environmental data.

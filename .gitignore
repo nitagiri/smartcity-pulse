@@ -26,3 +26,16 @@ project-screenshots/
 # Local backups
 dashboard/app_backup.py
 docker-compose.yml.backup
+
+*.bak
+dashboard/app_pre_api.py
+
+# Legacy configuration backups
+docker-compose.backup.yml
+docker-compose.before-spark-analysis.yml
+*.backup
+
+# Additional sensitive files
+*.p12
+*.pfx
+*.crt
