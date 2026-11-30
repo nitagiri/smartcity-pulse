@@ -20,6 +20,28 @@ Protection Agency (EPA).
 - Containerized three-tier architecture
 - CSV data export
 
+## Application Screenshots
+
+### Dashboard Overview
+
+![Dashboard Overview](docs/screenshots/dashboard.png)
+
+### Interactive Geographic Map
+
+![Interactive Geographic Map](docs/screenshots/map.png)
+
+### Advanced Data Filtering
+
+![Advanced Data Filtering](docs/screenshots/filters.png)
+
+### Historical Comparison
+
+![Historical Comparison](docs/screenshots/historical.png)
+
+### FastAPI Documentation
+
+![FastAPI Documentation](docs/screenshots/api-docs.png)
+
 ## Technology Stack
 
 | Component | Technology |
